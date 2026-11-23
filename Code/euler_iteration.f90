@@ -79,10 +79,10 @@
 !     END INSERT
 
 !     Add artificial viscosity by smoothing all of the primary flow variables
-      call smooth_array(av,g%ro)
-      call smooth_array(av,g%roe)
-      call smooth_array(av,g%rovx)
-      call smooth_array(av,g%rovy)
+      call smooth_array(av%sfac,g%ro)
+      call smooth_array(av%sfac,g%roe)
+      call smooth_array(av%sfac,g%rovx)
+      call smooth_array(av%sfac,g%rovy)
       
 
       end subroutine euler_iteration

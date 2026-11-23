@@ -8,7 +8,7 @@
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine smooth_array(av,prop)
+      subroutine smooth_array(sfac,prop)
 
 !     This subroutine smooths "prop" to stabilise the calculation, the basic 
 !     solver uses second order smoothing, many improvements are possible.
@@ -16,7 +16,8 @@
 !     Explicitly declare the required variables
       use types
       implicit none
-      type(t_appvars), intent(in) :: av
+      real, intent(in) :: sfac
+      ! type(t_appvars), intent(in) :: av
       real, intent(inout) :: prop(:,:)
       real, dimension(size(prop,1),size(prop,2)) :: prop_avg
       integer :: ni, nj
@@ -55,7 +56,7 @@
 !     take (1-sfac) * the calculated value of the property + sfac * the average 
 !     of the surrounding values. 
 !     INSERT
-      prop = (1.0 - av%sfac) * prop + av%sfac * prop_avg
+      prop = (1.0 - sfac) * prop + sfac * prop_avg
 !     END INSERT
 
       end subroutine smooth_array
