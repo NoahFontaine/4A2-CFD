@@ -1,8 +1,8 @@
       
       subroutine set_timestep(av,g,bcs)
 
-!     This subroutine sets a single value for the time step based on the 
-!     stagnation speed of sound and the minimum length scale of any element
+!     This subroutine sets a local time step for each cell using its average
+!     velocity and speed of sound and its minimum length scale
 
 !     Explicitly declare the required variables
       use types
@@ -10,32 +10,40 @@
       type(t_appvars), intent(inout) :: av
       type(t_grid), intent(in) :: g
       type(t_bconds), intent(in) :: bcs
-      real :: astag, v_max
+      integer :: i, j, ni, nj
+      real :: ro_avg, roe_avg, vx_avg, vy_avg, p_avg
+      real :: a_avg, v_avg, mach_avg
 
-!     Calculate the stagnation speed of sound from the inlet stagnation
-!     temperature and gas constants
-!     INSERT
-      astag = sqrt(av%gam * av%rgas * bcs%tstag)
-!     END INSERT
+      ni = g%ni
+      nj = g%nj
 
-!     Assume that the maximum flow speed is also equal to "astag". This will 
-!     be pessimistic for subsonic flows but may be optimistic for supersonic 
-!     flows. In the latter case the length of the time step as determined by 
-!     may need to be reduced by improving this routine or varying the CFL number
-!     INSERT
-      v_max = astag
-!     END INSERT
+      do i = 1, ni-1
+          do j = 1, nj-1
+              ro_avg = 0.25 * (g%ro(i,j) + g%ro(i+1,j) + &
+                               g%ro(i+1,j+1) + g%ro(i,j+1))
+              roe_avg = 0.25 * (g%roe(i,j) + g%roe(i+1,j) + &
+                                g%roe(i+1,j+1) + g%roe(i,j+1))
+              vx_avg = 0.25 * (g%vx(i,j) + g%vx(i+1,j) + &
+                               g%vx(i+1,j+1) + g%vx(i,j+1))
+              vy_avg = 0.25 * (g%vy(i,j) + g%vy(i+1,j) + &
+                               g%vy(i+1,j+1) + g%vy(i,j+1))
 
-!     Calculate the timestep using the CFL number and store it in "av%dt"
-!     INSERT
-      av%dt_total = g%l_min / (2 * v_max) * av%cfl
-!     END INSERT
+              p_avg = (av%gam - 1.0) * (roe_avg - &
+                      0.5 * ro_avg * (vx_avg**2 + vy_avg**2))
+              a_avg = sqrt(av%gam * p_avg / ro_avg)
+              v_avg = sqrt(vx_avg**2 + vy_avg**2)
+              mach_avg = v_avg / a_avg
+
+              av%dt_total(i,j) = av%cfl * g%l_min(i,j) / &
+                                 (2.0 * a_avg * (1.0 + mach_avg))
+          end do
+      end do
       
 !     Print the calculated timestep and some intermediate values
 !     INSERT
       write(6,*) 'Calculated timestep to use'
-      write(6,*) '  dt = ', av%dt_total
-      write(6,*) '  Maximum flow speed (stagnation speed of sound) = ', v_max
+      write(6,*) '  Minimum local dt_total = ', minval(av%dt_total)
+      write(6,*) '  Maximum local dt_total = ', maxval(av%dt_total)
       write(6,*)
 !     END INSERT
 

@@ -14,7 +14,7 @@
 !     Declare integers or any extra variables you need here
 !     INSERT
       integer :: i, j
-      real :: l_i_min, l_j_min
+      real :: l_i_min
 !     END INSERT
 
 !     Get the size of the mesh and store locally for convenience
@@ -74,14 +74,20 @@
 !     underflow and overflow errors. Then find the overal minimum value using
 !     both the "min" and "minval" functions.
 !     INSERT
-      l_i_min = minval(hypot(g%lx_i, g%ly_i))
-      l_j_min = minval(hypot(g%lx_j, g%ly_j))
-      g%l_min = min(l_i_min, l_j_min)
+      do i = 1, ni-1
+            do j = 1, nj-1
+                  g%l_min(i,j) = min(hypot(g%lx_i(i,j),g%ly_i(i,j)), &
+                                     hypot(g%lx_i(i+1,j),g%ly_i(i+1,j)), &
+                                     hypot(g%lx_j(i,j),g%ly_j(i,j)), &
+                                     hypot(g%lx_j(i,j+1),g%ly_j(i,j+1)))
+            end do
+      end do
+      l_i_min = minval(g%l_min)
 !     END INSERT
 !
 !     Print the overall minimum length size that has been calculated
       write(6,*) 'Calculated cell areas and facet lengths'
-      write(6,*) '  Overall minimum element size = ', g%l_min
+      write(6,*) '  Overall minimum element size = ', l_i_min
       write(6,*)
 
       end subroutine calc_areas

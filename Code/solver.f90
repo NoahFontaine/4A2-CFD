@@ -22,7 +22,7 @@
       type(t_geometry) :: geom
       type(t_grid) :: g
       real :: d_max = 1, d_avg = 1
-      integer :: nstep, nrkut, nconv = 5, ncheck = 5, nrkuts = 4
+      integer :: nstep, nrkut, nconv = 5, ntime = 5, ncheck = 5, nrkuts = 4
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
@@ -73,6 +73,7 @@
 
 !     Set the length of the timestep, initially this is a constant based on a 
 !     conservative guess of the mach number
+      call set_secondary(av,g)
       call set_timestep(av,g,bcs)
 
 !     Open file to store the convergence history. This is human readable during
@@ -95,13 +96,20 @@
 
 !         Update record of nstep to use in subroutines
           av%nstep = nstep
+          if(mod(av%nstep,ntime) == 0) then
+              call set_secondary(av,g)
+              call set_timestep(av,g,bcs)
+          end if
           g%ro_start = g%ro
           g%roe_start = g%roe
           g%rovx_start = g%rovx
           g%rovy_start = g%rovy
 
+!         Low-storage four-stage Runge-Kutta sequence. Each stage advances
+!         from the solution saved at the start of the outer timestep.
           do nrkut = 1, nrkuts
 
+!           Stages use dt/4, dt/3, dt/2 and dt, in that order.
             av%dt = av%dt_total / (1 + nrkuts - nrkut)
 
 !           Calculate secondary flow variables used in conservation equations
