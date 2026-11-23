@@ -24,7 +24,7 @@
 !     Write output file if stop file is not zero
       if(ifstop > 1) then
           write(6,*) '"ifstop" modified, writing an output'
-          call write_output(av,g,3)
+          call write_output(av,g,3,'')
       end if
  
 !     Finish the calculation if stop file equals 2

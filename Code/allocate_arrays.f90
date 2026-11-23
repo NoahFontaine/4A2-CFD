@@ -16,14 +16,26 @@
 !     Get the size of the mesh and store locally for convenience
       ni = av%ni; nj = av%nj;
 
+      call allocate_grid(g,ni,nj)
+
+!     Arrays to store static conditions at the inlet plane
+      allocate(bcs%ro(nj),bcs%p(nj))
+
+      end subroutine allocate_arrays
+
+!     Allocate all arrays associated with one mesh level
+      subroutine allocate_grid(g,ni,nj)
+
+      use types
+      implicit none
+      type(t_grid), intent(inout) :: g
+      integer, intent(in) :: ni, nj
+
 !     Copy the mesh size to the grid datatype
       g%ni = ni; g%nj = nj;
 
 !     Wall flag array
       allocate(g%wall(ni,nj))
-
-!     Arrays to store static conditions at the inlet plane
-      allocate(bcs%ro(nj),bcs%p(nj))
 
 !     Node coordinates in the mesh
       allocate(g%x(ni,nj),g%y(ni,nj))
@@ -34,6 +46,8 @@
 
 !     Primary flow variables in the mesh
       allocate(g%ro(ni,nj),g%rovx(ni,nj),g%rovy(ni,nj),g%roe(ni,nj))
+      allocate(g%ro_start(ni,nj),g%roe_start(ni,nj), &
+          g%rovx_start(ni,nj),g%rovy_start(ni,nj))
 
 !     Cell centred primary increments
       allocate(g%dro(ni-1,nj-1),g%drovx(ni-1,nj-1), &
@@ -43,6 +57,6 @@
       allocate(g%p(ni,nj),g%hstag(ni,nj),g%vx(ni,nj),g%vy(ni,nj))
 
 
-      end subroutine allocate_arrays
+      end subroutine allocate_grid
 
 

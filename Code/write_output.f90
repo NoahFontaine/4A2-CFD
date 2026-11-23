@@ -1,5 +1,5 @@
       
-      subroutine write_output(av,g,outtype)
+      subroutine write_output(av,g,outtype,level_name)
       
 !     Explicitly declare the required variables
       use types
@@ -7,7 +7,9 @@
       type(t_appvars), intent(in) :: av
       type(t_grid), intent(in) :: g
       integer, intent(in) :: outtype
+      character(len=*), intent(in) :: level_name
       character(len=5) :: outname
+      character(len=256) :: output_file
 
 !     Check what data to write to file depending on the value contained within
 !     "outtype", options are to output grid coordinates only, grid + initial
@@ -20,12 +22,21 @@
           outname = 'final'
       end if
       
+!     Use a level-specific filename when a mesh label is supplied
+      if (len_trim(level_name) > 0) then
+          output_file = 'out_' // trim(outname) // '_' // trim(level_name) // &
+              '_' // trim(av%casename) // '.bin'
+      else
+          output_file = 'out_' // trim(outname) // '_' // trim(av%casename) // '.bin'
+      end if
+
 !     Open a new file to write the data into, it is an unformatted binary file
 !     that takes up minimal space but contains all of the grid, flow and
 !     residual variables contained within the "g" variable. It is relatively
 !     straightforward to read into other programs as long as you know the
 !     structure.
-      open(unit=7,file='out_' // outname // '_' // av%casename // '.bin', &
+      write(6,*) 'Writing output file ', trim(output_file)
+      open(unit=7,file=output_file, &
           form='unformatted',access='stream',status='replace')
 
 !     Write the size of the mesh

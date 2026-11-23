@@ -7,7 +7,7 @@ SaveName = SaveSrc
 
 OBS = types.o routines.o flux_stencil.o smooth_stencil.o solver.o \
     read_settings.o allocate_arrays.o read_geom.o generate_mesh.o read_mesh.o \
-    calc_areas.o write_output.o check_mesh.o flow_guess.o set_timestep.o \
+    interpolate_grid.o calc_areas.o write_output.o check_mesh.o flow_guess.o set_timestep.o \
     set_secondary.o apply_bconds.o euler_iteration.o check_conv.o check_stop.o
 
 # Choice of comipler

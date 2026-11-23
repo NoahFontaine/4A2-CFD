@@ -28,6 +28,15 @@
       read(5,*) av%ni, av%nj
  !    END INSERT 
 
+!     Three mesh levels require a node count that can be halved twice
+      if (av%ni /= -1) then
+          if (av%ni < 5 .or. av%nj < 5 .or. mod(av%ni - 1,4) /= 0 .or. &
+              mod(av%nj - 1,4) /= 0) then
+              write(6,*) 'Error: ni and nj must each be 4 times an integer plus 1'
+              stop 1
+          end if
+      end if
+
 !     Calculate other gas constants used throughout the calculation
       av%cp = av%rgas * av%gam / (av%gam - 1.0)
       av%cv = av%cp / av%gam

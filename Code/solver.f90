@@ -20,9 +20,11 @@
       type(t_bconds) :: bcs
       type(t_match) :: p
       type(t_geometry) :: geom
-      type(t_grid) :: g
+      type(t_grid), target :: g, g2, g3
+      type(t_grid), pointer :: current_grid
       real :: d_max = 1, d_avg = 1
-      integer :: nstep, nrkut, nconv = 5, ncheck = 5, nrkuts = 4
+      integer :: nstep, nrkut, ilevel, nconv = 5, ncheck = 5, nrkuts = 4
+      character(len=6) :: level_name
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
@@ -41,6 +43,16 @@
 !         Set up the mesh coordinates, interpolated between the geometry curves
           call generate_mesh(geom,g)
 
+!         Create the two coarser mesh levels by retaining every second node
+          call allocate_grid(g2,(g%ni+1)/2,(g%nj+1)/2)
+          call allocate_grid(g3,(g2%ni+1)/2,(g2%nj+1)/2)
+          g2%x = g%x(1:g%ni:2,1:g%nj:2)
+          g2%y = g%y(1:g%ni:2,1:g%nj:2)
+          g2%wall = g%wall(1:g%ni:2,1:g%nj:2)
+          g3%x = g2%x(1:g2%ni:2,1:g2%nj:2)
+          g3%y = g2%y(1:g2%ni:2,1:g2%nj:2)
+          g3%wall = g2%wall(1:g2%ni:2,1:g2%nj:2)
+
       else 
 
 !         Read the mesh coordinates directly from file - used for extension
@@ -49,31 +61,22 @@
       end if
 
 !     Calculate cell areas and facet lengths
-      call calc_areas(g)
+      call calc_areas(g,g2,g3)
 
 !     Optional output call to inspect the mesh you have generated
-      call write_output(av,g,1)
+      call write_output(av,g,1,'')
 
 !     Check that the areas and projected lengths are correct
       call check_mesh(g)
 
-!     Calculate the initial guess of the flowfield in the domain. There are two
-!     options that can be chosen with the input argument "guesstype":
-!         1. Uniform flow properties when "guesstype = 1", this is completed
-!            for you already, it will allow you to get the solver started but
-!            convergence will take more iterations.
-!         2. A 1D varying flowfield when "guesstype = 2", assuming isentropic
-!            flow in the i-direction allows a calculation of a better
-!            approximation to the converged flowfield and so the time to
-!            solution will be reduced. You will need to complete this option.
-      call flow_guess(av,g,bcs,2)
+!     Set the initial guess on the coarsest grid and interpolate it to finer
+!     levels before time marching.
+      call flow_guess(av,g3,bcs,2)
+      ! call interpolate_grid(g3,g2)
+      ! call interpolate_grid(g2,g)
 
 !     Optional output call to inspect the initial guess of the flowfield
-      call write_output(av,g,2)
-
-!     Set the length of the timestep, initially this is a constant based on a 
-!     conservative guess of the mach number
-      call set_timestep(av,g,bcs)
+      call write_output(av,g,2,'')
 
 !     Open file to store the convergence history. This is human readable during
 !     a long run by using "tail -f conv_example.csv" in a terminal window
@@ -85,59 +88,80 @@
       open(unit=11,file='stopit')
       write(11,*) 0; close(11);
 
-!     Start the time stepping do loop for "nsteps". This is now the heart of the
-!     program, you should aim to program anything inside this loop to operate as
-!     efficiently as you can.
-!     IMPROVEMENT 1 
+!     March on each level in turn, coarsest first.
       nrkuts = 4
 
-      do nstep = 1, av%nsteps
+      do ilevel = 3, 1, -1
+          select case (ilevel)
+          case (3)
+              current_grid => g3
+              level_name = 'coarse'
+          case (2)
+              current_grid => g2
+              level_name = 'middle'
+          case (1)
+              current_grid => g
+              level_name = 'fine'
+          end select
+
+          write(6,*) 'Starting ', trim(level_name), ' mesh: ', &
+              current_grid%ni, ' x ', current_grid%nj, ' nodes'
+          call set_timestep(av,current_grid,bcs)
+
+          do nstep = 1, av%nsteps
 
 !         Update record of nstep to use in subroutines
-          av%nstep = nstep
-          g%ro_start = g%ro
-          g%roe_start = g%roe
-          g%rovx_start = g%rovx
-          g%rovy_start = g%rovy
+              av%nstep = nstep
+              current_grid%ro_start = current_grid%ro
+              current_grid%roe_start = current_grid%roe
+              current_grid%rovx_start = current_grid%rovx
+              current_grid%rovy_start = current_grid%rovy
 
-          do nrkut = 1, nrkuts
+              do nrkut = 1, nrkuts
 
-            av%dt = av%dt_total / (1 + nrkuts - nrkut)
+                  av%dt = av%dt_total / (1 + nrkuts - nrkut)
 
 !           Calculate secondary flow variables used in conservation equations
-            call set_secondary(av,g)
+                  call set_secondary(av,current_grid)
 
 !           Apply inlet and outlet values at the boundaries of the domain
-            call apply_bconds(av,g,bcs)
+                  call apply_bconds(av,current_grid,bcs)
 
 !           Perform the timestep to update the primary flow variables
-            call euler_iteration(av,g)
+                  call euler_iteration(av,current_grid)
           
-          end do
+              end do
 
 !         Write out summary every "nconv" steps and update "davg" and "dmax" 
-          if(mod(av%nstep,nconv) == 0) then
-              call check_conv(av,g,d_avg,d_max)
-          end if
+              if(mod(av%nstep,nconv) == 0) then
+                  call check_conv(av,current_grid,d_avg,d_max)
+              end if
 
 !         Check the solution hasn't diverged or a stop has been requested 
 !         every "ncheck" steps
-          if(mod(av%nstep,ncheck) == 0) then
-              call check_stop(av,g)
-          end if
+              if(mod(av%nstep,ncheck) == 0) then
+                  call check_stop(av,current_grid)
+              end if
 
 !         Stop marching if converged to the desired tolerance "conlim"
-          if(d_max < av%d_max .and. d_avg < av%d_avg) then
-              write(6,*) 'Calculation converged in', nstep,'iterations'
-              exit
-          end if
+              if(d_max < av%d_max .and. d_avg < av%d_avg) then
+                  write(6,*) 'Calculation converged on mesh level', ilevel, &
+                      'in', nstep,'iterations'
+                  exit
+              end if
 
+          end do
+
+          call write_output(av,current_grid,3,trim(level_name))
+          if (ilevel == 1) call write_output(av,current_grid,3,'')
+
+          if (ilevel == 3) call interpolate_grid(g3,g2)
+          if (ilevel == 2) call interpolate_grid(g2,g)
       end do
 
 !     Calculation finished, call "write_output" to write the final, not 
 !     necessarily converged flowfield
-      write(6,*) 'Calculation completed after', av%nstep,'iterations'
-      call write_output(av,g,3)
+      write(6,*) 'Calculation completed on all mesh levels'
 !
 !     Close open convergence history file
       close(3)
