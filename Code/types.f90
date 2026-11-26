@@ -14,7 +14,7 @@
           real :: rgas, gam, cp, cv, fgam
 
 !         Timestepping, smoothing and other run options
-          real ::  cfl, sfac, d_max, d_avg
+          real ::  cfl, sfac, sfac_res, d_max, d_avg
           real, dimension(:,:), allocatable :: dt, dt_total
           integer :: nsteps, nstep
 

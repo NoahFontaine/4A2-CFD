@@ -16,6 +16,7 @@
 
 !     Explicitly declare the required variables
       use types
+      use smooth_stencil
       implicit none
       type(t_appvars), intent(in) :: av
       real, intent(in) :: flux_i(:,:), flux_j(:,:), area(:,:), prop_start(:,:)
@@ -33,6 +34,14 @@
       dcell = av%dt * (flux_i(1:ni-1,1:nj-1) - flux_i(2:ni,1:nj-1) + &
                         flux_j(1:ni-1,1:nj-1) - flux_j(1:ni-1,2:nj)) / area(1:ni-1,1:nj-1)
 !     END INSERT
+
+!     IMPROVEMENT
+      call smooth_array(av%sfac_res,dcell)
+      ! call smooth_array(av%sfac_res,dcell)
+      ! call smooth_array(av%sfac_res,dcell)
+      ! call smooth_array(av%sfac_res,dcell)
+      ! call smooth_array(av%sfac_res,dcell)
+!     IMPROVEMENT
 
 !     Now distribute the changes equally to the four corners of each cell. Each 
 !     interior grid point receives one quarter of the change from each of the 

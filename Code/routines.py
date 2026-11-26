@@ -562,8 +562,10 @@ def read_settings(filename):
     av['cp'] = av['rgas'] * av['gam'] / (av['gam'] - 1.0)
     av['cv'] = av['cp'] / av['gam']
 
-    # Read the CFL, smoothing factor and convergence limit
-    av['cfl'],av['sfac'],av['d_max'] = [float(x) for x in f.readline().split()]
+    # Read the CFL, smoothing factors and convergence limit
+    settings = [float(x) for x in f.readline().split()]
+    av['cfl'], av['sfac'], av['d_max'] = settings[:3]
+    av['sfac_res'] = settings[3] if len(settings) > 3 else 0.5
 
     # Read the number of steps
     av['nsteps'] = [int(x) for x in f.readline().split()]
@@ -679,8 +681,8 @@ def default_settings(casename):
     # Gas constants
     av['rgas'] = 287; av['gam'] = 1.4
 
-    # CFL, smoothing factor and convergence limit
-    av['cfl'] = 0.4; av['sfac'] = 0.5; av['d_max'] = 0.0001;
+    # CFL, smoothing factors and convergence limit
+    av['cfl'] = 0.4; av['sfac'] = 0.5; av['d_max'] = 0.0001; av['sfac_res'] = 0.5;
 
     # Number of steps
     av['nsteps'] = 5000; 
@@ -711,8 +713,10 @@ def write_settings(av):
     # Write two gas constants
     f.write('%f %f\n' % (av['gam'],av['rgas']))
 
-    # Write the CFL, smoothing factor and convergence limit
-    f.write('%f %f %f\n' % (av['cfl'],av['sfac'],av['d_max']))
+    # Write the CFL, smoothing factors and convergence limit
+    f.write('%f %f %f %f\n' % (
+        av['cfl'], av['sfac'], av['d_max'], av['sfac_res']
+    ))
 
     # Write the number of steps
     f.write('%d\n' % (av['nsteps']))

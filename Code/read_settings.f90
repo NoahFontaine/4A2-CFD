@@ -23,7 +23,7 @@
 !         ni, nj
 !     INSERT
       read(5,*) av%gam, av%rgas
-      read(5,*) av%cfl, av%sfac, av%d_max
+      read(5,*) av%cfl, av%sfac, av%d_max, av%sfac_res
       read(5,*) av%nsteps
       read(5,*) av%ni, av%nj
  !    END INSERT 
@@ -68,7 +68,7 @@
       write(6,*)
       write(6,*) 'Read application variables from file'
       write(6,*) '  rgas =', av%rgas, 'cp =', av%cp, 'cv =', av%cv
-      write(6,*) '  CFL =', av%cfl, 'sfac =', av%sfac
+      write(6,*) '  CFL =', av%cfl, 'sfac =', av%sfac, 'sfac_res =', av%sfac_res
       write(6,*) '  Convergence  d_max =', av%d_max
       write(6,*) '  Mesh size  ni =', av%ni, 'nj =', av%nj
       write(6,*) '  Inlet  pstag =', bcs%pstag, 'tstag =', bcs%tstag, &
