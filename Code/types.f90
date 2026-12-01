@@ -79,6 +79,8 @@
               lx_j, ly_j
           real, dimension(:,:), allocatable :: l_min
 
+          real, dimension(:,:), allocatable :: dt, dt_total
+
 !         Primary variables at nodes
           real, dimension(:,:), allocatable :: ro, roe, rovx, rovy
           real, dimension(:,:), allocatable :: ro_start, roe_start, rovx_start, rovy_start

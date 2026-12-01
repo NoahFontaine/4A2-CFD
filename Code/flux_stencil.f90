@@ -8,7 +8,7 @@
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine sum_fluxes(av,flux_i,flux_j,area,prop_start,prop,dcell)
+      subroutine sum_fluxes(av,g,flux_i,flux_j,area,prop_start,prop,dcell)
 
 !     This subroutine sums the fluxes into each cell, calculates the change in 
 !     the cell property inside, distributes the change to the four nodes of the
@@ -19,6 +19,7 @@
       use smooth_stencil
       implicit none
       type(t_appvars), intent(in) :: av
+      type(t_grid), intent(in) :: g
       real, intent(in) :: flux_i(:,:), flux_j(:,:), area(:,:), prop_start(:,:)
       real, intent(out) :: prop(:,:)
       real, intent(out) :: dcell(:,:)
@@ -31,7 +32,7 @@
 !     Use the finite volume method to find the change in the variables "prop"
 !     over the timestep "dt", save it in the array "dcell"
 !     INSERT
-      dcell = av%dt * (flux_i(1:ni-1,1:nj-1) - flux_i(2:ni,1:nj-1) + &
+      dcell = g%dt * (flux_i(1:ni-1,1:nj-1) - flux_i(2:ni,1:nj-1) + &
                         flux_j(1:ni-1,1:nj-1) - flux_j(1:ni-1,2:nj)) / area(1:ni-1,1:nj-1)
 !     END INSERT
 

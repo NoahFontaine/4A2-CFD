@@ -5,10 +5,11 @@
 SaveName = $(USER)SaveSrc
 SaveName = SaveSrc
 
-OBS = types.o routines.o flux_stencil.o smooth_stencil.o solver.o \
-    read_settings.o allocate_arrays.o read_geom.o generate_mesh.o read_mesh.o \
-    calc_areas.o write_output.o check_mesh.o flow_guess.o set_timestep.o \
-    set_secondary.o apply_bconds.o euler_iteration.o check_conv.o check_stop.o
+OBS = types.o routines.o smooth_stencil.o write_output_stencil.o flux_stencil.o check_conv_stencil.o patch_mesh_stencil.o \
+	read_mesh_stencil.o check_stop_stencil.o apply_bconds_stencil.o read_settings.o allocate_arrays.o \
+	read_geom.o generate_mesh.o calc_areas.o check_mesh.o \
+	flow_guess.o set_timestep.o set_secondary.o euler_iteration.o solver.o \
+
 
 # Choice of comipler
 FC = gfortran

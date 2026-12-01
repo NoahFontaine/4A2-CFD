@@ -1,4 +1,7 @@
- 
+      module read_mesh_stencil
+      contains 
+
+
       subroutine read_mesh(av,g,bcs,p)
 
 !     Read a multi-block mesh directly from a binary file, you should not need
@@ -42,6 +45,8 @@
 !         variables and cell increments that are needed later
           allocate(g(n)%area(ni-1,nj-1),g(n)%lx_i(ni,nj-1),g(n)%ly_i(ni,nj-1), &
               g(n)%lx_j(ni-1,nj),g(n)%ly_j(ni-1,nj))
+          allocate(g(n)%l_min(ni-1,nj-1),g(n)%dt(ni-1,nj-1), &
+              g(n)%dt_total(ni-1,nj-1))
           allocate(g(n)%ro(ni,nj),g(n)%rovx(ni,nj),g(n)%rovy(ni,nj), &
               g(n)%roe(ni,nj))
           allocate(g(n)%dro(ni-1,nj-1),g(n)%drovx(ni-1,nj-1), &
@@ -86,4 +91,4 @@
 
       end subroutine read_mesh
 
-
+      end module read_mesh_stencil

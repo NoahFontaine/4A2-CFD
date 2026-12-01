@@ -8,7 +8,7 @@
       use types
       implicit none
       type(t_appvars), intent(inout) :: av
-      type(t_grid), intent(in) :: g
+      type(t_grid), intent(inout) :: g
       type(t_bconds), intent(in) :: bcs
       integer :: i, j, ni, nj
       real :: ro_avg, roe_avg, vx_avg, vy_avg, p_avg
@@ -34,7 +34,7 @@
               v_avg = sqrt(vx_avg**2 + vy_avg**2)
               mach_avg = v_avg / a_avg
 
-              av%dt_total(i,j) = av%cfl * g%l_min(i,j) / &
+              g%dt_total(i,j) = av%cfl * g%l_min(i,j) / &
                                  (2.0 * a_avg * (1.0 + mach_avg))
           end do
       end do
@@ -42,8 +42,8 @@
 !     Print the calculated timestep and some intermediate values
 !     INSERT
       write(6,*) 'Calculated timestep to use'
-      write(6,*) '  Minimum local dt_total = ', minval(av%dt_total)
-      write(6,*) '  Maximum local dt_total = ', maxval(av%dt_total)
+      write(6,*) '  Minimum local dt_total = ', minval(g%dt_total)
+      write(6,*) '  Maximum local dt_total = ', maxval(g%dt_total)
       write(6,*)
 !     END INSERT
 

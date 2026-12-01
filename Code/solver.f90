@@ -11,6 +11,12 @@
 
 !     Use derived data types defined in a separate module
       use types
+      use check_conv_stencil
+      use read_mesh_stencil
+      use check_stop_stencil
+      use write_output_stencil
+      use apply_bconds_stencil
+      use patch_mesh_stencil
 
 !     Don't use historical implicit variable naming
       implicit none
@@ -18,11 +24,11 @@
 !     Explicitly declare the required variables
       type(t_appvars) :: av
       type(t_bconds) :: bcs
-      type(t_match) :: p
+      type(t_match), allocatable :: p(:)
       type(t_geometry) :: geom
-      type(t_grid) :: g
+      type(t_grid), allocatable :: g(:)
       real :: d_max = 1, d_avg = 1
-      integer :: nstep, nrkut, nconv = 5, ntime = 5, ncheck = 5, nrkuts = 4
+      integer :: nstep, nrkut, nconv = 5, ntime = 5, ncheck = 5, nrkuts = 4, i
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
@@ -30,32 +36,38 @@
 !     Determine whether to generate the mesh within this Fortran program or read
 !     it directly from a binary file written in Python
       if(av%ni /= -1) then
-
+          av%nn = 1
+          allocate(g(1))
 !         Now the size of the grid is known, the space in memory can be 
 !         allocated within the grid type
-          call allocate_arrays(av,g,bcs)
+          call allocate_arrays(av,g(1),bcs)
 
 !         Read in the case geometry
           call read_geom(av,geom)
 
 !         Set up the mesh coordinates, interpolated between the geometry curves
-          call generate_mesh(geom,g)
+          call generate_mesh(geom,g(1))
 
       else 
-
 !         Read the mesh coordinates directly from file - used for extension
           call read_mesh(av,g,bcs,p)
-
+          write(6,*) 'Running extension C with', size(g), 'blocks in the mesh'
       end if
 
-!     Calculate cell areas and facet lengths
-      call calc_areas(g)
+      do i = 1, av%nn
+!         Calculate cell areas and facet lengths
+          call calc_areas(g(i))
+      end do
+      
+      do i = 1, av%nn
+!         Optional output call to inspect the mesh you have generated
+          call write_output(av,g,bcs,1)
+      end do
 
-!     Optional output call to inspect the mesh you have generated
-      call write_output(av,g,1)
-
-!     Check that the areas and projected lengths are correct
-      call check_mesh(g)
+      do i = 1, av%nn
+!         Check that the areas and projected lengths are correct
+          call check_mesh(g(i))
+      end do
 
 !     Calculate the initial guess of the flowfield in the domain. There are two
 !     options that can be chosen with the input argument "guesstype":
@@ -66,15 +78,24 @@
 !            flow in the i-direction allows a calculation of a better
 !            approximation to the converged flowfield and so the time to
 !            solution will be reduced. You will need to complete this option.
-      call flow_guess(av,g,bcs,2)
+      do i = 1, av%nn
+          call flow_guess(av,g(i),bcs,2)
+      end do
+
+      !     Patch the mesh blocks together
+      if (av%nm > 0) then
+            call patch_mesh(av,g,p)
+      end if
 
 !     Optional output call to inspect the initial guess of the flowfield
-      call write_output(av,g,2)
+      call write_output(av,g,bcs,2)
 
 !     Set the length of the timestep, initially this is a constant based on a 
 !     conservative guess of the mach number
-      call set_secondary(av,g)
-      call set_timestep(av,g,bcs)
+      do i = 1, av%nn
+          call set_secondary(av,g(i))
+          call set_timestep(av,g(i),bcs)
+      end do
 
 !     Open file to store the convergence history. This is human readable during
 !     a long run by using "tail -f conv_example.csv" in a terminal window
@@ -92,60 +113,71 @@
 !     IMPROVEMENT 1 
       nrkuts = 4
 
-      do nstep = 1, av%nsteps
+      march_loop: do nstep = 1, av%nsteps
 
-!         Update record of nstep to use in subroutines
-          av%nstep = nstep
-          if(mod(av%nstep,ntime) == 0) then
-              call set_secondary(av,g)
-              call set_timestep(av,g,bcs)
-          end if
-          g%ro_start = g%ro
-          g%roe_start = g%roe
-          g%rovx_start = g%rovx
-          g%rovy_start = g%rovy
+          do i = 1, av%nn
 
-!         Low-storage four-stage Runge-Kutta sequence. Each stage advances
-!         from the solution saved at the start of the outer timestep.
-          do nrkut = 1, nrkuts
+!             Update record of nstep to use in subroutines
+              av%nstep = nstep
+              if(mod(av%nstep,ntime) == 0) then
+                  call set_secondary(av,g(i))
+                  call set_timestep(av,g(i),bcs)
+              end if
+              g(i)%ro_start = g(i)%ro
+              g(i)%roe_start = g(i)%roe
+              g(i)%rovx_start = g(i)%rovx
+              g(i)%rovy_start = g(i)%rovy
 
-!           Stages use dt/4, dt/3, dt/2 and dt, in that order.
-            av%dt = av%dt_total / (1 + nrkuts - nrkut)
+!             Low-storage four-stage Runge-Kutta sequence. Each stage advances
+!             from the solution saved at the start of the outer timestep.
+              do nrkut = 1, nrkuts
 
-!           Calculate secondary flow variables used in conservation equations
-            call set_secondary(av,g)
+!               Stages use dt/4, dt/3, dt/2 and dt, in that order.
+                g(i)%dt = g(i)%dt_total / (1 + nrkuts - nrkut)
 
-!           Apply inlet and outlet values at the boundaries of the domain
-            call apply_bconds(av,g,bcs)
+!               Calculate secondary flow variables used in conservation equations
+                call set_secondary(av,g(i))
 
-!           Perform the timestep to update the primary flow variables
-            call euler_iteration(av,g)
+!               Apply inlet and outlet values at the boundaries of the domain
+                call apply_bconds(av,g,bcs)
+
+!               Perform the timestep to update the primary flow variables
+                call euler_iteration(av,g(i))
           
+              end do
           end do
-
+!         Patch the meshes together for the extension    
+          if (av%nm > 0) call patch_mesh(av,g,p)
+      
 !         Write out summary every "nconv" steps and update "davg" and "dmax" 
-          if(mod(av%nstep,nconv) == 0) then
-              call check_conv(av,g,d_avg,d_max)
-          end if
+          do i = 1, av%nn
+              if(mod(av%nstep,nconv) == 0) then
+                  call check_conv(av,g,d_avg,d_max)
+              end if
+          end do
 
 !         Check the solution hasn't diverged or a stop has been requested 
 !         every "ncheck" steps
-          if(mod(av%nstep,ncheck) == 0) then
-              call check_stop(av,g)
-          end if
+          do i = 1, av%nn
+              if(mod(av%nstep,ncheck) == 0) then
+                  call check_stop(av,g,bcs)
+              end if
 
-!         Stop marching if converged to the desired tolerance "conlim"
-          if(d_max < av%d_max .and. d_avg < av%d_avg) then
-              write(6,*) 'Calculation converged in', nstep,'iterations'
-              exit
-          end if
+!             Stop marching if converged to the desired tolerance "conlim"
+              if(d_max < av%d_max .and. d_avg < av%d_avg) then
+                  write(6,*) 'Calculation converged in', nstep,'iterations'
+                  exit march_loop
+              end if
+          end do
 
-      end do
+      end do march_loop
 
 !     Calculation finished, call "write_output" to write the final, not 
 !     necessarily converged flowfield
       write(6,*) 'Calculation completed after', av%nstep,'iterations'
-      call write_output(av,g,3)
+      do i = 1, av%nn
+            call write_output(av,g,bcs,3)
+      end do
 !
 !     Close open convergence history file
       close(3)

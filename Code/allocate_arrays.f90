@@ -31,8 +31,8 @@
 !     Cell areas and projected side lengths at the centre of each respectively
       allocate(g%area(ni-1,nj-1),g%lx_i(ni,nj-1),g%ly_i(ni,nj-1), &
           g%lx_j(ni-1,nj),g%ly_j(ni-1,nj))
-      allocate(g%l_min(ni-1,nj-1),av%dt(ni-1,nj-1), &
-          av%dt_total(ni-1,nj-1))
+      allocate(g%l_min(ni-1,nj-1),g%dt(ni-1,nj-1), &
+          g%dt_total(ni-1,nj-1))
 
 !     Primary flow variables in the mesh
       allocate(g%ro(ni,nj),g%rovx(ni,nj),g%rovy(ni,nj),g%roe(ni,nj))
