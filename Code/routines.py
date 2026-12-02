@@ -59,7 +59,8 @@ def cut_block(g,n):
     b = {}
     for var in g:
         if isinstance(g[var],list):
-            b[var] = np.squeeze(g[var][n])
+            value = g[var][n]
+            b[var] = np.squeeze(value) if isinstance(value,np.ndarray) else value
         else:
             b[var] = g[var]
 
@@ -647,6 +648,77 @@ def read_case(filename):
     f.close()
 
     return(g)
+
+################################################################################
+
+def read_case_naca(filename):
+    # Read coordinates and flowfield data for every block in an output file.
+    if 'coord' in filename:
+        outtype = 1
+    elif 'guess' in filename:
+        outtype = 2
+    elif 'final' in filename:
+        outtype = 3
+    else:
+        raise ValueError(f"Cannot determine output type from filename: {filename}")
+
+    fields = ['x', 'y', 'area', 'lx_i', 'ly_i', 'lx_j', 'ly_j', 'wall']
+    if outtype > 1:
+        fields.extend(['ro', 'roe', 'rovx', 'rovy'])
+    if outtype > 2:
+        fields.extend(['dro', 'droe', 'drovx', 'drovy'])
+
+    g = {name: [] for name in ['ni', 'nj', *fields]}
+
+    with open(filename, 'rb') as f:
+        header = np.fromfile(f, dtype=np.int32, count=3)
+        if (
+            header.size == 3
+            and 1 < header[0] <= 100
+            and 1 <= header[1] <= header[0]
+            and 1 <= header[2] <= header[0]
+        ):
+            nn, n_in, n_out = header
+        else:
+            f.seek(0)
+            nn, n_in, n_out = 1, 1, 1
+
+        g['nn'] = int(nn)
+        g['n_in'] = int(n_in)
+        g['n_out'] = int(n_out)
+
+        for _ in range(nn):
+            ni, nj = np.fromfile(f, dtype=np.int32, count=2)
+            ni, nj = int(ni), int(nj)
+            g['ni'].append(ni)
+            g['nj'].append(nj)
+
+            shapes = {
+                'x': (ni, nj),
+                'y': (ni, nj),
+                'area': (ni - 1, nj - 1),
+                'lx_i': (ni, nj - 1),
+                'ly_i': (ni, nj - 1),
+                'lx_j': (ni - 1, nj),
+                'ly_j': (ni - 1, nj),
+                'wall': (ni, nj),
+            }
+            if outtype > 1:
+                shapes.update({name: (ni, nj) for name in
+                    ['ro', 'roe', 'rovx', 'rovy']})
+            if outtype > 2:
+                shapes.update({name: (ni - 1, nj - 1) for name in
+                    ['dro', 'droe', 'drovx', 'drovy']})
+
+            for name in fields:
+                dtype = np.int32 if name == 'wall' else np.float32
+                data = np.fromfile(f, dtype=dtype, count=np.prod(shapes[name]))
+                array = np.reshape(data, shapes[name], order='F')
+                if name == 'wall':
+                    array = array == 1
+                g[name].append(array)
+
+    return g
    
 ################################################################################
 
