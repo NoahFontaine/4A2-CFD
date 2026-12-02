@@ -72,19 +72,23 @@ def main():
         colorbar(hc,colnames[n])
 
         # Add Mach = 1 contours
-        if name == 'mach':
-            mach_levels = np.arange(
-                np.floor(vmin / 0.05) * 0.05,
-                vmax + 0.05,
-                0.05,
-            )
-            for b in blocks:
-                ax.contour(b['x'],b['y'],b['mach'],mach_levels,colors='w',
-                    linewidths=0.5)
+        # if name == 'mach':
+        #     mach_levels = np.arange(
+        #         np.floor(vmin / 0.05) * 0.05,
+        #         vmax + 0.05,
+        #         0.05,
+        #     )
+        #     for b in blocks:
+        #         ax.contour(b['x'],b['y'],b['mach'],mach_levels,colors='w',
+        #             linewidths=0.5)
 
         # Draw the walls of each block
         for b in blocks:
             plot_wall(ax,b,False)
+
+        # Zoom in on the airfoil, which has a unit chord.
+        ax.set_xlim(-0.1, 1.1)
+        ax.set_ylim(-0.3, 0.3)
 
         # Show all the plots
         plt.savefig(
