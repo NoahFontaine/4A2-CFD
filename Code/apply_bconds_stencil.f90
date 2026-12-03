@@ -66,9 +66,9 @@
       allocate(t_stat(g(1)%nj), t(g(1)%nj), v(g(1)%nj), p(g(1)%nj))
 
       if(av%nstep == 1) then
-          bcs%ro = g(bcs%n_in)%ro(1,:)
+          bcs%ro = g(1)%ro(1,:)
       else
-          bcs%ro = bcs%rfin * g(bcs%n_in)%ro(1,:) + (1 - bcs%rfin) * bcs%ro
+          bcs%ro = bcs%rfin * g(1)%ro(1,:) + (1 - bcs%rfin) * bcs%ro
       endif
       bcs%ro = min(bcs%ro,0.9999 * bcs%rostag)
 
