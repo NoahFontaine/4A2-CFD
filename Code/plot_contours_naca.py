@@ -87,8 +87,8 @@ def main():
             plot_wall(ax,b,False)
 
         # Zoom in on the airfoil, which has a unit chord.
-        ax.set_xlim(-0.1, 1.1)
-        ax.set_ylim(-0.3, 0.3)
+        # ax.set_xlim(-0.1, 1.1)
+        # ax.set_ylim(-0.3, 0.3)
 
         # Show all the plots
         plt.savefig(
