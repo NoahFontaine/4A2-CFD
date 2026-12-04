@@ -25,6 +25,12 @@ def calc_secondary(av,b):
     b['t'] = (av['gam'] - 1) * (b['roe'] / b['ro'] - 0.5 * b['v']**2) / av['rgas']
     b['p'] = b['ro'] * av['rgas'] * b['t']
     b['mach'] = b['v'] / (av['gam'] * av['rgas'] * b['t'])**0.5
+    stagnation_factor = 1 + 0.5 * (av['gam'] - 1) * b['mach']**2
+    b['tstag'] = b['t'] * stagnation_factor
+    b['pstag'] = b['p'] * stagnation_factor**(
+        av['gam'] / (av['gam'] - 1)
+    )
+    b['entropy'] = b['p'] / b['ro']**av['gam']
     # END INSERT
 
     return b

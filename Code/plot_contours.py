@@ -33,17 +33,22 @@ def main():
     # coefficient
     # INSERT
     c = cut_i(g,0)
-    c['pstag'] = c['p'] * (
-        1 + 0.5 * (av['gam'] - 1) * c['mach']**2
-    )**(av['gam'] / (av['gam'] - 1))
     p_ref,_ = area_av(c,'p')
     pstag_ref,_ = mass_av(c,'pstag')
+    entropy_ref,_ = mass_av(c,'entropy')
     g['cp'] = (g['p'] - p_ref) / (pstag_ref - p_ref)
+    g['pstag'] = g['pstag'] / pstag_ref
+    g['entropy'] = g['entropy'] / entropy_ref - 1.0
     # END INSERT
 
     # Specify the parameters to plot
-    fieldnames = ['cp', 'mach']; 
-    colnames = ['Static pressure coefficient','Mach number']
+    fieldnames = ['cp', 'mach', 'pstag', 'entropy']
+    colnames = [
+        'Static pressure coefficient',
+        'Mach number',
+        'Stagnation pressure / inlet stagnation pressure',
+        'Entropy variation',
+    ]
 
     # Plot the calculated non-dimensional parameters to show the flow solution
     for n,name in enumerate(fieldnames):
