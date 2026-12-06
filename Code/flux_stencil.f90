@@ -37,7 +37,7 @@
 !     END INSERT
 
 !     IMPROVEMENT
-      call smooth_array(av%sfac_res,dcell)
+      ! call smooth_array(av%sfac_res,dcell)
       ! call smooth_array(av%sfac_res,dcell)
       ! call smooth_array(av%sfac_res,dcell)
       ! call smooth_array(av%sfac_res,dcell)

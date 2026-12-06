@@ -34,19 +34,33 @@ def main():
     # reference pressures at the inlet plane and therefore the static pressure
     # coefficient
     # INSERT
+    for b in blocks:
+        b['pstag'] = b['p'] * (
+            1 + 0.5 * (av['gam'] - 1) * b['mach']**2
+        )**(av['gam'] / (av['gam'] - 1))
     c = cut_i(blocks[g['n_in'] - 1],0)
-    c['pstag'] = c['p'] * (
-        1 + 0.5 * (av['gam'] - 1) * c['mach']**2
-    )**(av['gam'] / (av['gam'] - 1))
     p_ref,_ = area_av(c,'p')
     pstag_ref,_ = mass_av(c,'pstag')
+    p_entropy_ref,_ = mass_av(c,'p')
+    t_entropy_ref,_ = mass_av(c,'t')
     for b in blocks:
         b['cp'] = (b['p'] - p_ref) / (pstag_ref - p_ref)
+        b['p0_ratio'] = b['pstag'] / pstag_ref
+        b['entropy_rise'] = (
+            av['gam'] / (av['gam'] - 1)
+            * np.log(b['t'] / t_entropy_ref)
+            - np.log(b['p'] / p_entropy_ref)
+        )
     # END INSERT
 
     # Specify the parameters to plot
-    fieldnames = ['cp', 'mach']; 
-    colnames = ['Static pressure coefficient','Mach number']
+    fieldnames = ['cp', 'mach', 'p0_ratio', 'entropy_rise']
+    colnames = [
+        'Static pressure coefficient',
+        'Mach number',
+        'Stagnation pressure ratio, p0/p0,in',
+        'Entropy rise, delta_s/R',
+    ]
 
     # Plot the calculated non-dimensional parameters to show the flow solution
     for n,name in enumerate(fieldnames):
@@ -87,8 +101,8 @@ def main():
             plot_wall(ax,b,False)
 
         # Zoom in on the airfoil, which has a unit chord.
-        # ax.set_xlim(-0.1, 1.1)
-        # ax.set_ylim(-0.3, 0.3)
+        ax.set_xlim(-0.1, 1.1)
+        ax.set_ylim(-0.3, 0.3)
 
         # Show all the plots
         plt.savefig(
