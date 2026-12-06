@@ -342,7 +342,8 @@ def main():
     stability_file = case_dir / f"stability_domain_{case_name}.csv"
     plot_file = case_dir / f"stability_domain_{case_name}.png"
     metrics_file = case_dir / f"solver_metrics_{case_name}.csv"
-    cfl_values = np.linspace(0.01, 4.0, SWEEP_SAMPLES)
+    # cfl_values = np.linspace(0.01, 1, SWEEP_SAMPLES)
+    cfl_values = np.linspace(0.01, 1, 2)
     sfac_values = np.linspace(0.0, 0.2, SWEEP_SAMPLES)
     results = []
 
