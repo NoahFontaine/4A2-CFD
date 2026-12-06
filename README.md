@@ -102,4 +102,15 @@ the convergence history, while "plot\_contours.py" shows the solution after a
 successful run. This script has some blank sections for you to complete before
 it will work.
 
+To run the stability analysis for the default `bump` case, then run the solver
+with its input settings and plot convergence and contours, run:
+```
+bash Scripts/run_sensitivity_analysis.sh
+```
+Optionally pass another case name, for example:
+```
+bash Scripts/run_sensitivity_analysis.sh bend
+```
+Results are saved to a new directory under `Scripts/sensitivity_results/`.
+
 

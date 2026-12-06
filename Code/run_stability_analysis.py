@@ -5,8 +5,8 @@ Run from the Cases directory:
     python ../Code/run_stability_analysis.py
 
 The stability sweeps vary one parameter at a time around CFL=0.4 and
-sfac=0.4. A run is stable if the solver converges within its iteration limit
-and its residual history is finite.
+sfac=0.4. A run is stable if it converges or reaches the solver's stabilization
+criterion and its residual history is finite.
 """
 
 import argparse
@@ -66,6 +66,7 @@ def read_cpu_time(time_output):
 def read_iterations(log_text, residual_data):
     for pattern in (
         r"Calculation converged in\s+(\d+)\s+iterations",
+        r"Calculation stabilized in\s+(\d+)\s+iterations",
         r"Calculation completed after\s+(\d+)\s+iterations",
     ):
         match = re.search(pattern, log_text)
@@ -90,6 +91,7 @@ def flow_metrics(final_file, settings):
     ):
         raise ValueError(f"Final flowfield in {final_file} has invalid pressure or density")
 
+    flowfield["entropy_plot"] = flowfield["entropy"]
     flowfield["entropy"] = (
         settings["cv"] * np.log(flowfield["p"])
         - settings["cp"] * np.log(flowfield["ro"])
@@ -112,10 +114,17 @@ def flow_metrics(final_file, settings):
             raise ValueError(
                 f"Mass-averaged entropy at i-index {i_index} is not finite"
             )
-        section_data.append((total_mass_flow, mean_entropy))
+        mean_entropy_plot, _ = mass_av(cut, "entropy_plot")
+        if not np.isfinite(mean_entropy_plot):
+            raise ValueError(
+                f"Plot entropy reference at i-index {i_index} is not finite"
+            )
+        section_data.append((total_mass_flow, mean_entropy, mean_entropy_plot))
 
-    inlet_mass_flow, inlet_entropy = section_data[0]
-    outlet_mass_flow, outlet_entropy = section_data[1]
+    inlet_mass_flow, inlet_entropy, inlet_entropy_plot = section_data[0]
+    outlet_mass_flow, outlet_entropy, outlet_entropy_plot = section_data[1]
+    if inlet_entropy_plot == 0:
+        raise ValueError("Inlet plot entropy reference must be nonzero")
     return {
         "mass_flow_inlet": inlet_mass_flow,
         "mass_flow_outlet": outlet_mass_flow,
@@ -123,6 +132,9 @@ def flow_metrics(final_file, settings):
         "entropy_inlet": inlet_entropy,
         "entropy_outlet": outlet_entropy,
         "entropy_rise": outlet_entropy - inlet_entropy,
+        "entropy_rise_nondimensional": (
+            outlet_entropy_plot / inlet_entropy_plot - 1.0
+        ),
     }
 
 
@@ -184,6 +196,9 @@ def run_solver(
         converged = re.search(
             r"Calculation converged in\s+\d+\s+iterations", log_text
         ) is not None
+        stabilized = re.search(
+            r"Calculation stabilized in\s+\d+\s+iterations", log_text
+        ) is not None
 
         if completed.returncode != 0:
             status = "solver_error"
@@ -200,6 +215,9 @@ def run_solver(
         elif converged:
             status = "converged"
             detail = ""
+        elif stabilized:
+            status = "stabilized"
+            detail = ""
         elif iterations is not None and iterations >= max_iterations:
             status = "iteration_limit"
             detail = "Reached the configured iteration limit without convergence"
@@ -207,10 +225,13 @@ def run_solver(
             status = "not_converged"
             detail = "Solver completed without reporting convergence"
 
+        is_converged = status == "converged"
+        is_stable = status in ("converged", "stabilized")
         result = {
             "cfl": cfl,
             "sfac": sfac,
-            "stable": status == "converged",
+            "converged": is_converged,
+            "stable": is_stable,
             "status": status,
             "detail": detail,
             "iterations": iterations,
@@ -275,6 +296,7 @@ def write_baseline_metrics(output_file, result):
         "entropy_inlet",
         "entropy_outlet",
         "entropy_rise",
+        "entropy_rise_nondimensional",
     )
     with output_file.open("w", newline="") as output_stream:
         writer = csv.DictWriter(output_stream, fieldnames=fieldnames)
@@ -320,8 +342,8 @@ def main():
     stability_file = case_dir / f"stability_domain_{case_name}.csv"
     plot_file = case_dir / f"stability_domain_{case_name}.png"
     metrics_file = case_dir / f"solver_metrics_{case_name}.csv"
-    cfl_values = np.linspace(0.01, 2.0, SWEEP_SAMPLES)
-    sfac_values = np.linspace(0.0, 0.4, SWEEP_SAMPLES)
+    cfl_values = np.linspace(0.01, 4.0, SWEEP_SAMPLES)
+    sfac_values = np.linspace(0.0, 0.2, SWEEP_SAMPLES)
     results = []
 
     with stability_file.open("w", newline="") as output_stream:
@@ -366,7 +388,7 @@ def main():
                 output_stream.flush()
                 print(
                     f"  {result['status']}; iterations={result['iterations']}; "
-                    f"CPU={result['cpu_seconds']:.4g} s"
+                    f"CPU (user + sys)={result['cpu_seconds']:.4g} s"
                 )
                 if result["detail"]:
                     print(f"  {result['detail']}")
@@ -395,6 +417,10 @@ def main():
     print(f"  CPU time: {baseline['cpu_seconds']:.6g} s (user + system)")
     print(f"  Inlet/outlet mass-flow ratio: {baseline['mass_flow_ratio']:.8g}")
     print(f"  Mass-averaged entropy rise: {baseline['entropy_rise']:.8g} J/(kg K)")
+    print(
+        "  Non-dimensionalized entropy rise: "
+        f"{baseline['entropy_rise_nondimensional']:.8g}"
+    )
     print(f"Saved baseline metrics to {metrics_file.name}")
 
     plot_stability_domain(results, plot_file)
