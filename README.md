@@ -102,4 +102,12 @@ the convergence history, while "plot\_contours.py" shows the solution after a
 successful run. This script has some blank sections for you to complete before
 it will work.
 
+For the NACA case, run a solver sweep over angle of attack from the directory
+containing `input_naca.txt`:
+```
+python ../Code/run_naca_alpha_sweep.py
+```
+The script saves lift coefficients to `naca_cl_vs_alpha.csv` and plots them in
+`naca_cl_vs_alpha.png`. Use `--alphas` to provide a custom list of angles in
+degrees, for example `--alphas -2 0 2 4 6 8 10`.
 
