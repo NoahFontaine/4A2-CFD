@@ -21,8 +21,8 @@
       type(t_match) :: p
       type(t_geometry) :: geom
       type(t_grid) :: g
-      real :: d_max = 1, d_avg = 1
-      integer :: nstep, nrkut, nconv = 5, ncheck = 5, nrkuts = 4
+      real :: d_max = 1, d_avg = 1, d_avg_previous = 1000
+      integer :: nstep, nrkut, nconv = 5, ncheck = 5, nrkuts = 4, nconvergence = 1000
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
@@ -89,7 +89,7 @@
 !     program, you should aim to program anything inside this loop to operate as
 !     efficiently as you can.
 !     IMPROVEMENT 1 
-      nrkuts = 4
+      nrkuts = 1
 
       do nstep = 1, av%nsteps
 
@@ -130,6 +130,19 @@
           if(d_max < av%d_max .and. d_avg < av%d_avg) then
               write(6,*) 'Calculation converged in', nstep,'iterations'
               exit
+          end if
+
+          if(mod(av%nstep,nconvergence) == 0) then
+            if((d_avg > 0.98*d_avg_previous) .and. (d_avg < d_avg_previous)) then
+                  write(6,*) 'Calculation stabilized in', nstep,'iterations'
+                  exit
+            else
+                  write(6,*) 'Calculation not converged in', nstep,'iterations'
+                  write(6,*) d_avg, d_avg_previous
+            end if
+            
+            d_avg_previous = d_avg
+            write(6,*) 'Resetting d_avg_previous to', d_avg_previous
           end if
 
       end do

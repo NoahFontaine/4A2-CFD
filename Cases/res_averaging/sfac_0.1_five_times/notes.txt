@@ -1,0 +1,2 @@
+CPU time: 2.259 seconds
+Iterations: 4000

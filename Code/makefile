@@ -46,4 +46,7 @@ extract:
 
 # Compile .f90 to .o
 %.o:%.f90
-	$(FC) $(FFLAGS) -c $^ -o $@
+	$(FC) $(FFLAGS) -c $< -o $@
+
+smooth_stencil.o: types.o
+flux_stencil.o: types.o smooth_stencil.o

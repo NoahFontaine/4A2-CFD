@@ -569,7 +569,7 @@ def read_settings(filename):
     av['cv'] = av['cp'] / av['gam']
 
     # Read the CFL, smoothing factor and convergence limit
-    av['cfl'],av['sfac'],av['d_max'] = [float(x) for x in f.readline().split()]
+    av['cfl'],av['sfac'],av['d_max'],av['sfac_res'] = [float(x) for x in f.readline().split()]
 
     # Read the number of steps
     av['nsteps'] = [int(x) for x in f.readline().split()]
@@ -686,7 +686,7 @@ def default_settings(casename):
     av['rgas'] = 287; av['gam'] = 1.4
 
     # CFL, smoothing factor and convergence limit
-    av['cfl'] = 0.4; av['sfac'] = 0.5; av['d_max'] = 0.0001;
+    av['cfl'] = 0.4; av['sfac'] = 0.5; av['d_max'] = 0.0001; av['sfac_res'] = 0.5;
 
     # Number of steps
     av['nsteps'] = 5000; 
