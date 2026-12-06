@@ -58,8 +58,8 @@ def main():
     colnames = [
         'Static pressure coefficient',
         'Mach number',
-        'Stagnation pressure ratio, p0/p0,in',
-        'Entropy rise, delta_s/R',
+        'Stagnation pressure ratio, $\\frac{p_0}{p_{0,in}}$',
+        'Entropy rise, $\\frac{ds}{R}$',
     ]
 
     # Plot the calculated non-dimensional parameters to show the flow solution
@@ -101,8 +101,8 @@ def main():
             plot_wall(ax,b,False)
 
         # Zoom in on the airfoil, which has a unit chord.
-        # ax.set_xlim(-0.1, 1.1)
-        # ax.set_ylim(-0.3, 0.3)
+        ax.set_xlim(-0.4, 1.4)
+        ax.set_ylim(-0.4, 0.4)
 
         # Show all the plots
         plt.savefig(
