@@ -7,6 +7,8 @@
 #   with "python path_to_script/generate_case.py casename"
 
 # Import modules and functions
+import argparse
+
 from routines import *
 
 def gen_bend(casename):
@@ -217,8 +219,11 @@ def gen_tube(casename):
 
 ################################################################################
 
-def gen_naca(casename):
+def gen_naca(casename, alpha_deg=0.0):
     # Create a single cambered NACA aerofoil in a straight wind tunnel
+
+    if not np.isfinite(alpha_deg):
+        raise ValueError('Angle of attack must be finite')
 
     # Optional elliptic grid smoothing
     nsmooth = 10
@@ -252,6 +257,20 @@ def gen_naca(casename):
     # Create the upper and lower surfaces by adding thickness to the camberline
     geom['x_a'] = x - yt * np.sin(th); geom['x_b'] = x + yt * np.sin(th);
     geom['y_a'] = yc + yt * np.cos(th); geom['y_b'] = yc - yt * np.cos(th);
+
+    # Positive angle raises the leading edge, rotating clockwise about quarter-chord.
+    alpha = np.deg2rad(alpha_deg)
+    x_pivot = 0.25
+    y_pivot = np.interp(x_pivot, x, yc)
+    for surface in ['a', 'b']:
+        x_surface = geom['x_' + surface] - x_pivot
+        y_surface = geom['y_' + surface] - y_pivot
+        geom['x_' + surface] = (
+            x_pivot + np.cos(alpha) * x_surface + np.sin(alpha) * y_surface
+        )
+        geom['y_' + surface] = (
+            y_pivot - np.sin(alpha) * x_surface + np.cos(alpha) * y_surface
+        )
 
     # Domain boundary curves
     geom['x_c'] = np.array([-4.0,5.0]); geom['x_d'] = geom['x_c'];
@@ -451,9 +470,22 @@ def gen_multi(casename):
 ################################################################################
 
 def main():
- 
-    # Get the casename from command line input
-    casename = sys.argv[-1]
+
+    parser = argparse.ArgumentParser(description='Generate a CFD test case.')
+    parser.add_argument('casename')
+    parser.add_argument(
+        '--alpha',
+        type=float,
+        default=0.0,
+        help='NACA airfoil angle of attack relative to the mesh, in degrees',
+    )
+    args = parser.parse_args()
+    casename = args.casename
+
+    if not np.isfinite(args.alpha):
+        parser.error('--alpha must be finite')
+    if casename != 'naca' and args.alpha != 0.0:
+        parser.error('--alpha is only available for the naca case')
 
     # Create the curves for the desired case and set the boundary conditions
     if casename == 'bend':
@@ -469,7 +501,7 @@ def main():
     elif casename == 'tube':
         av,geom = gen_tube(casename)
     elif casename == 'naca':
-        av,geom,g = gen_naca(casename)
+        av,geom,g = gen_naca(casename, args.alpha)
     elif casename == 'turbine_c':
         av,geom,g = gen_turbine_c(casename)
     elif casename == 'turbine_h':

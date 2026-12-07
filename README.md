@@ -56,6 +56,14 @@ python ../Code/generate_case.py bend
 it will show you a plot of the geometry and generate two input files
 "geom\_bend.txt" and "input\_bend.txt"
 
+For the NACA case, set the airfoil's angle relative to the mesh in degrees
+using `--alpha`. A positive angle raises the leading edge; the airfoil rotates
+about its quarter-chord while the mesh boundaries and inlet-flow direction
+remain unchanged:
+```
+python ../Code/generate_case.py naca --alpha 5
+```
+
 ## Running your code
 Move to the directory with your input files in a terminal tab and execute the
 solver. To run the code, type
@@ -108,6 +116,19 @@ containing `input_naca.txt`:
 python ../Code/run_naca_alpha_sweep.py
 ```
 The script saves lift coefficients to `naca_cl_vs_alpha.csv` and plots them in
-`naca_cl_vs_alpha.png`. Use `--alphas` to provide a custom list of angles in
-degrees, for example `--alphas -2 0 2 4 6 8 10`.
+`naca_cl_vs_alpha.png`. It regenerates the airfoil mesh for each angle and saves
+each final solver solution as `out_final_naca_alpha_*.bin`. Keep the inlet angle
+in `input_naca.txt` at zero. Use `--alphas` to provide a custom list of angles
+in degrees, for example `--alphas -2 0 2 4 6 8 10`.
+
+To compare the CFD lift curve with all supplied Reynolds-number polars and save
+an overlay:
+```
+python ../Code/plot_naca_cl_comparison.py
+```
+By default this loads every `experimental_data_Re_*.txt` file in the case
+directory. Repeat `--reference` to select specific files instead. Despite the
+filenames, these reference files contain XFOIL calculations rather than
+measured data, and the inviscid CFD solver does not model Reynolds-number
+effects.
 

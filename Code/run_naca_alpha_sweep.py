@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the NACA solver at multiple angles of attack and plot lift.
 
-Run from a case directory containing input_naca.txt and the matching mesh:
+Run from a case directory containing input_naca.txt with inlet alpha set to 0:
     python ../Code/run_naca_alpha_sweep.py
 
 Specify a custom sweep with:
@@ -13,6 +13,7 @@ import csv
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
@@ -30,7 +31,7 @@ from routines import (
 )
 
 
-DEFAULT_ALPHAS = (-4, -2, 0, 2, 4, 6, 8, 10)
+DEFAULT_ALPHAS = (-4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20)
 
 
 def validate_alphas(alphas):
@@ -57,35 +58,23 @@ def read_naca_input(input_file):
             "alpha, and rfin"
         )
     try:
-        [float(field) for field in alpha_fields]
+        inlet_settings = [float(field) for field in alpha_fields]
     except ValueError as error:
         raise ValueError(f"Invalid inlet settings in {input_file}") from error
+    if inlet_settings[2] != 0:
+        raise ValueError(
+            f"The inlet angle in {input_file} must be 0 for a geometry-angle sweep"
+        )
 
     mesh_fields = input_lines[4].split()
     if not mesh_fields:
         raise ValueError(f"The fifth row of {input_file} has no mesh size")
     try:
-        mesh_size = int(mesh_fields[0])
+        int(mesh_fields[0])
     except ValueError as error:
         raise ValueError(f"Invalid mesh size in {input_file}") from error
 
-    mesh_file = (
-        input_file.parent / "mesh_naca.bin"
-        if mesh_size == -1
-        else input_file.parent / "geom_naca.txt"
-    )
-    if not mesh_file.is_file():
-        raise FileNotFoundError(f"NACA mesh input file not found: {mesh_file}")
-
-    return input_lines, mesh_file
-
-
-def input_for_alpha(input_lines, alpha_deg):
-    lines = input_lines.copy()
-    inlet_fields = lines[5].split()
-    inlet_fields[2] = f"{alpha_deg:.16g}"
-    lines[5] = " ".join(inlet_fields)
-    return "\n".join(lines) + "\n"
+    return input_lines
 
 
 def calculate_case_lift(solution_file, settings):
@@ -118,20 +107,36 @@ def calculate_case_lift(solution_file, settings):
 
 def run_sweep(alphas, case_dir, solver):
     input_file = case_dir / "input_naca.txt"
-    input_lines, mesh_file = read_naca_input(input_file)
-    base_settings = read_settings(input_file)
+    input_lines = read_naca_input(input_file)
+    input_text = "\n".join(input_lines) + "\n"
+    settings = read_settings(input_file)
+    case_generator = Path(__file__).resolve().with_name("generate_case.py")
+    if not case_generator.is_file():
+        raise FileNotFoundError(f"NACA case generator not found: {case_generator}")
     results = []
 
     for run_index, alpha_deg in enumerate(alphas, start=1):
-        input_text = input_for_alpha(input_lines, alpha_deg)
-        settings = base_settings.copy()
-        settings["alpha"] = alpha_deg
-
         with tempfile.TemporaryDirectory(
             prefix=".naca_alpha_", dir=case_dir
         ) as working_directory:
             working_dir = Path(working_directory)
-            shutil.copy2(mesh_file, working_dir / mesh_file.name)
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(case_generator),
+                    "naca",
+                    "--alpha",
+                    f"{alpha_deg:.16g}",
+                ],
+                cwd=working_dir,
+                check=True,
+            )
+            generated_settings = read_settings(working_dir / "input_naca.txt")
+            if generated_settings["alpha"] != 0:
+                raise ValueError(
+                    "Generated NACA input must keep the inlet angle at 0"
+                )
+
             log_file = (
                 case_dir
                 / f"output_naca_alpha_{run_index:02d}_{alpha_deg:g}.log"
@@ -159,9 +164,17 @@ def run_sweep(alphas, case_dir, solver):
                 raise FileNotFoundError(
                     f"Solver did not create its final solution: {solution_file}"
                 )
+            saved_solution = (
+                case_dir
+                / f"out_final_naca_alpha_{run_index:02d}_{alpha_deg:g}.bin"
+            )
+            shutil.copy2(solution_file, saved_solution)
             lift_coefficient = calculate_case_lift(solution_file, settings)
             results.append((alpha_deg, lift_coefficient))
-            print(f"  CL={lift_coefficient:.6f}; log saved to {log_file.name}")
+            print(
+                f"  CL={lift_coefficient:.6f}; solution saved to "
+                f"{saved_solution.name}; log saved to {log_file.name}"
+            )
 
     return results
 
