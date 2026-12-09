@@ -110,6 +110,29 @@ the convergence history, while "plot\_contours.py" shows the solution after a
 successful run. This script has some blank sections for you to complete before
 it will work.
 
+To make legible full-domain and near-body mesh plots for the NACA airfoil and
+turbine C cases, run this from the repository root:
+```
+python Code/plot_naca_turbine_meshes.py
+```
+Separate full-domain and near-body plots are saved beside each mesh coordinate
+file. Pass `--naca` or `--turbine-c` to use different coordinate files.
+
+To calculate mass-flow, entropy, pressure, temperature, density, Mach, and flow
+turning metrics for the Extension C results, run from the repository root:
+```
+python Code/analyze_extension_c_results.py
+```
+The script analyzes both NACA and turbine C final solutions and writes
+`Cases/Extension C/extension_c_metrics.csv`. Use `--case naca` or
+`--case turbine_c` to select one case; the `--naca-input`,
+`--naca-solution`, `--turbine-c-input`, `--turbine-c-solution`, and `--output`
+options allow different input, solution, and report files. Flow properties are
+mass-flux-weighted across the solver's inlet and outlet planes; mass flow is
+reported per unit span. The report includes out/in mass-flow, stagnation and
+static ratios, entropy rise divided by the gas constant, mass-averaged Mach
+numbers, pressure coefficient based on inlet dynamic pressure, and flow angles.
+
 For the NACA case, run a solver sweep over angle of attack from the directory
 containing `input_naca.txt`:
 ```
