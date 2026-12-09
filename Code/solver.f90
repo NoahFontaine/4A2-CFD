@@ -132,18 +132,18 @@
               exit
           end if
 
-          if(mod(av%nstep,nconvergence) == 0) then
-            if((d_avg > 0.98*d_avg_previous) .and. (d_avg < d_avg_previous)) then
-                  write(6,*) 'Calculation stabilized in', nstep,'iterations'
-                  exit
-            else
-                  write(6,*) 'Calculation not converged in', nstep,'iterations'
-                  write(6,*) d_avg, d_avg_previous
-            end if
+      !     if(mod(av%nstep,nconvergence) == 0) then
+      !       if((d_avg > 0.98*d_avg_previous) .and. (d_avg < d_avg_previous)) then
+      !             write(6,*) 'Calculation stabilized in', nstep,'iterations'
+      !             exit
+      !       else
+      !             write(6,*) 'Calculation not converged in', nstep,'iterations'
+      !             write(6,*) d_avg, d_avg_previous
+      !       end if
             
-            d_avg_previous = d_avg
-            ! write(6,*) 'Resetting d_avg_previous to', d_avg_previous
-          end if
+      !       d_avg_previous = d_avg
+      !       ! write(6,*) 'Resetting d_avg_previous to', d_avg_previous
+      !     end if
 
       end do
 
