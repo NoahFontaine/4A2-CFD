@@ -9,7 +9,7 @@ import numpy as np
 from routines import gen_cols
 
 
-RK_ORDERS = ("RK1", "RK2", "RK3", "RK4")
+RK_ORDERS = ("global", "varying")
 
 
 def read_density_residuals(filename):
@@ -36,7 +36,7 @@ def read_density_residuals(filename):
 
 
 def main():
-    results_dir = Path(__file__).resolve().parent.parent / "Cases" / "Runge-Kutta"
+    results_dir = Path(__file__).resolve().parent.parent / "Cases" / "spacially_varying_timestamp"
     figure, axis = plt.subplots(figsize=[9.6, 7.2])
     colors = gen_cols()
 
