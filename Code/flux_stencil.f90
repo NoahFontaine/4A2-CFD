@@ -37,10 +37,10 @@
 
 !     IMPROVEMENT
       call smooth_array(av%sfac_res,dcell)
-      ! call smooth_array(av%sfac_res,dcell)
-      ! call smooth_array(av%sfac_res,dcell)
-      ! call smooth_array(av%sfac_res,dcell)
-      ! call smooth_array(av%sfac_res,dcell)
+      call smooth_array(av%sfac_res,dcell)
+      call smooth_array(av%sfac_res,dcell)
+      call smooth_array(av%sfac_res,dcell)
+      call smooth_array(av%sfac_res,dcell)
 !     IMPROVEMENT
 
 !     Now distribute the changes equally to the four corners of each cell. Each 
