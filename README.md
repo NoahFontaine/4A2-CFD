@@ -167,3 +167,20 @@ The script saves `naca_entropy_rise_vs_sfac.csv` and
 `naca_entropy_rise_vs_sfac.png` alongside the existing lift-coefficient
 sweep outputs. Set the tested values with `--sfac-values`.
 
+To find the highest non-diverging CFL for the NACA case at `sfac=0.25`, run:
+```
+python Code/run_naca_cfl_sweep.py \
+  --input-file 'Cases/Extension C/input_naca.txt'
+```
+The script starts at CFL `0.8`, sets `sfac=0.25` and the iteration limit to
+`12000`, and retains the other settings from the input file. It increases CFL
+by `--growth-factor` (default `1.5`) until the solver reports premature
+divergence, then bisects the stable/unstable bracket to `--cfl-tolerance`
+(default `0.01`). The search assumes stability changes monotonically across
+the bracket. If no divergence occurs by `--cfl-max` (default `10`), increase
+that limit. The CSV `naca_cfl_stability.csv` records each trial and reports the
+highest non-diverging run's mass-flow ratio, outlet entropy rise divided by
+the gas constant, CPU time, and iterations run. Per-run logs and the best
+non-diverging solution are saved beside the input file, or in `--output-dir`
+if specified.
+
