@@ -155,3 +155,15 @@ filenames, these reference files contain XFOIL calculations rather than
 measured data, and the inviscid CFD solver does not model Reynolds-number
 effects.
 
+To run a NACA smoothing-factor sweep and plot the mass-flow-weighted,
+nondimensional entropy rise between inlet and outlet, run from the repository
+root:
+```
+python Code/run_naca_sfac_sweep.py \
+  --input-file 'Cases/Extension C/sfac/input_naca.txt' \
+  --output-dir 'Cases/Extension C/sfac'
+```
+The script saves `naca_entropy_rise_vs_sfac.csv` and
+`naca_entropy_rise_vs_sfac.png` alongside the existing lift-coefficient
+sweep outputs. Set the tested values with `--sfac-values`.
+

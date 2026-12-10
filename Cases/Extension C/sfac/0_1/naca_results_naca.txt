@@ -1,0 +1,9 @@
+Case: naca
+Angle of attack: 0 deg
+Solver iterations: 20000
+Solver lift coefficient: 0.303358
+NACA 2412 literature lift coefficient (digitized at 0 deg): 0.200
+Lift coefficient difference (solver - literature): 0.103358
+Literature source: Abbott, von Doenhoff, and Stivers, NACA Report 824 (1945), NACA 2412 aerodynamic characteristics figure and pressure example; https://ntrs.nasa.gov/citations/19930090976
+Literature Cp markers: theoretical values at x/c=0.30, CL=0.5; Cp=1-(V/Vinf)^2.
+Plots: cp_comparison_naca.png, lift_comparison_naca.png
