@@ -118,6 +118,19 @@ python Code/plot_naca_turbine_meshes.py
 Separate full-domain and near-body plots are saved beside each mesh coordinate
 file. Pass `--naca` or `--turbine-c` to use different coordinate files.
 
+To compare NACA mesh quality after 0, 10, 50, and 200 elliptic-smoothing
+sweeps, run this from the repository root:
+```
+python Code/plot_naca_mesh_quality.py
+```
+The script saves CDF plots for skewness, edge aspect ratio, and cell growth
+ratio, plus a close-up of the leading-edge mesh colored by skewness. Growth
+ratios include neighboring cells across block interfaces.
+The CSV summary reports the median, 95th percentile, and maximum for each
+metric and sweep count. Use `--mesh-metric aspect_ratio` or
+`--mesh-metric growth_ratio` to color the mesh by a different metric; customize
+the sweep counts with `--nsmooth 0 10 50 200`.
+
 To calculate mass-flow, entropy, pressure, temperature, density, Mach, and flow
 turning metrics for the Extension C results, run from the repository root:
 ```

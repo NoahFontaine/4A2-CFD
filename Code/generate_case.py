@@ -219,15 +219,16 @@ def gen_tube(casename):
 
 ################################################################################
 
-def gen_naca(casename, alpha_deg=0.0):
+def gen_naca(casename, alpha_deg=0.0, nsmooth=10):
     # Create a single cambered NACA aerofoil in a straight wind tunnel
 
     if not np.isfinite(alpha_deg):
         raise ValueError('Angle of attack must be finite')
+    if not isinstance(nsmooth, (int, np.integer)) or nsmooth < 0:
+        raise ValueError('Number of smoothing sweeps must be a non-negative integer')
 
     # Optional elliptic grid smoothing
-    nsmooth = 10
- 
+
     # Settings and boundary conditions
     av = default_settings(casename)
     av['ni'] = -1; av['nj'] = -1;
@@ -582,6 +583,7 @@ def main():
     plt.savefig(f'{casename}.png')
 
     
-main()
+if __name__ == '__main__':
+    main()
 
 
